@@ -10,7 +10,7 @@ import CipherSandboxTab from '../components/CipherSandboxTab';
  * session verification with GET /api/auth/me, preview of contracts,
  * and the interactive Cipher Lab / Sandbox.
  */
-export default function DashboardPreview({ user, onLogout, onOpenLab1, onOpenLab2, onOpenLab3 }) {
+export default function DashboardPreview({ user, onLogout, onOpenLab1, onOpenLab2, onOpenLab3, onOpenLab4 }) {
   const [profile, setProfile] = useState(user);
   const [loadingVerify, setLoadingVerify] = useState(false);
   const [lastVerifiedAt, setLastVerifiedAt] = useState(null);
@@ -453,11 +453,17 @@ export default function DashboardPreview({ user, onLogout, onOpenLab1, onOpenLab
           <div
             style={{
               background: 'rgba(10, 13, 20, 0.6)',
-              border: '1px solid var(--border-color)',
-              padding: '14px',
+              border: '1px solid var(--accent-cyan)',
+              boxShadow: '0 0 12px var(--accent-cyan-glow)',
+              padding: '16px',
               borderRadius: '2px',
+              display: 'flex',
+              flexDirection: 'column',
+              justifyContent: 'space-between',
+              gap: '12px',
             }}
           >
+            <div>
             <div style={{ color: 'var(--accent-red)', fontSize: '0.75rem', marginBottom: '4px' }}>
               CONTRACT #4 [HARD]
             </div>
@@ -467,6 +473,10 @@ export default function DashboardPreview({ user, onLogout, onOpenLab1, onOpenLab
             <div style={{ fontSize: '0.76rem', color: 'var(--text-muted)' }}>
               Interception and public key injection between Alice and Bob nodes.
             </div>
+            </div>
+            <button type="button" className="btn-cyber btn-cyber-cyan contract-open-button" onClick={onOpenLab4}>
+              [OPEN CONTRACT #4 // $1,000]
+            </button>
           </div>
           </div>
         </div>

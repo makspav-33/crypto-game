@@ -7,13 +7,14 @@ import DashboardPreview from './pages/DashboardPreview';
 import Lab1Page from './pages/Lab1Page';
 import Lab2JWT from './pages/Lab2JWT';
 import Lab3SDES from './pages/Lab3SDES';
+import Lab4DH from './pages/Lab4DH';
 import api, { authStorage } from './utils/api';
 import './App.css';
 
 function AppContent() {
   const [user, setUser] = useState(authStorage.getUser());
   const [isInitializing, setIsInitializing] = useState(true);
-  const [currentPage, setCurrentPage] = useState('dashboard'); // 'dashboard' | 'lab1' | 'lab2' | 'lab3'
+  const [currentPage, setCurrentPage] = useState('dashboard'); // 'dashboard' | 'lab1' | 'lab2' | 'lab3' | 'lab4'
   const toast = useToast();
 
   useEffect(() => {
@@ -115,6 +116,8 @@ function AppContent() {
           <Lab2JWT onBack={() => setCurrentPage('dashboard')} />
         ) : currentPage === 'lab3' ? (
           <Lab3SDES onBack={() => setCurrentPage('dashboard')} />
+        ) : currentPage === 'lab4' ? (
+          <Lab4DH onBack={() => setCurrentPage('dashboard')} />
         ) : (
           <DashboardPreview
             user={user}
@@ -122,6 +125,7 @@ function AppContent() {
             onOpenLab1={() => setCurrentPage('lab1')}
             onOpenLab2={() => setCurrentPage('lab2')}
             onOpenLab3={() => setCurrentPage('lab3')}
+            onOpenLab4={() => setCurrentPage('lab4')}
           />
         )
       ) : (
