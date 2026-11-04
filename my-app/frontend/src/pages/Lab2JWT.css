@@ -1,0 +1,43 @@
+.lab2-jwt {
+  width: 100%; max-width: 1200px; margin: 0 auto; padding: 24px;
+  display: flex; flex-direction: column; gap: 20px; position: relative;
+  z-index: 10; font-family: var(--font-mono, monospace); color: #d6e8e3;
+}
+.lab2-jwt > button { align-self: flex-start; }
+.lab2-jwt .lab2-panel {
+  background: #101820; border: 1px solid #2b5146; padding: 22px;
+  display: flex; flex-direction: column; gap: 16px; min-width: 0;
+}
+.lab2-jwt h1 { font-size: clamp(1.2rem, 3vw, 1.8rem); color: #00ff66; }
+.lab2-jwt h2 { font-size: 1rem; color: #00ff66; }
+.lab2-jwt p, .lab2-jwt details { line-height: 1.7; font-size: .85rem; }
+.lab2-jwt summary { cursor: pointer; color: #00f0ff; }
+.lab2-jwt .lab2-caption { color: #00f0ff; font-size: .75rem; }
+.lab2-jwt .lab2-segments, .lab2-jwt .lab2-editors {
+  display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px;
+}
+.lab2-jwt .lab2-editors { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.lab2-jwt .lab2-segment { background: #080d14; padding: 12px; border: 1px solid currentColor; }
+.lab2-jwt .lab2-segment strong { display: block; margin-bottom: 10px; font-size: .75rem; }
+.lab2-jwt code { overflow-wrap: anywhere; }
+.lab2-jwt .lab2-segment code { font-size: .78rem; }
+.lab2-jwt .lab2-part-0 { color: #ff80aa; }
+.lab2-jwt .lab2-part-1 { color: #83dcff; }
+.lab2-jwt .lab2-part-2 { color: #b9ff69; }
+.lab2-jwt label { display: flex; flex-direction: column; gap: 10px; font-size: .85rem; min-width: 0; }
+.lab2-jwt textarea, .lab2-jwt input {
+  width: 100%; background: #080d14; color: inherit; border: 1px solid #3e6255;
+  font: inherit; padding: 12px; border-radius: 0; line-height: 1.6;
+}
+.lab2-jwt textarea { min-height: 220px; resize: vertical; }
+.lab2-jwt textarea.lab2-output { min-height: 120px; color: #b9ff69; overflow-wrap: anywhere; }
+.lab2-jwt :is(button, input, textarea, summary):focus-visible { outline: 2px solid #00f0ff; outline-offset: 3px; }
+.lab2-jwt .lab2-actions { display: flex; flex-wrap: wrap; gap: 12px; }
+.lab2-jwt button { white-space: normal; overflow-wrap: anywhere; }
+.lab2-jwt .lab2-error { color: #ff80aa; border-color: #ff2a6d; }
+.lab2-jwt .lab2-success { color: #00ff66; border-color: #00ff66; box-shadow: 0 0 20px #00ff6626; }
+@media (max-width: 680px) {
+  .lab2-jwt { padding: 12px; }
+  .lab2-jwt .lab2-panel { padding: 16px; }
+  .lab2-jwt .lab2-segments, .lab2-jwt .lab2-editors { grid-template-columns: minmax(0, 1fr); }
+}

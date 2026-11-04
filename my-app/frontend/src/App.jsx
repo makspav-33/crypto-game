@@ -5,13 +5,14 @@ import { ToastProvider, useToast } from './components/Toast';
 import AuthScreen from './pages/AuthScreen';
 import DashboardPreview from './pages/DashboardPreview';
 import Lab1Page from './pages/Lab1Page';
+import Lab2JWT from './pages/Lab2JWT';
 import api, { authStorage } from './utils/api';
 import './App.css';
 
 function AppContent() {
   const [user, setUser] = useState(authStorage.getUser());
   const [isInitializing, setIsInitializing] = useState(true);
-  const [currentPage, setCurrentPage] = useState('dashboard'); // 'dashboard' | 'lab1'
+  const [currentPage, setCurrentPage] = useState('dashboard'); // 'dashboard' | 'lab1' | 'lab2'
   const toast = useToast();
 
   useEffect(() => {
@@ -109,11 +110,14 @@ function AppContent() {
             onBack={() => setCurrentPage('dashboard')}
             onBalanceUpdate={handleBalanceUpdate}
           />
+        ) : currentPage === 'lab2' ? (
+          <Lab2JWT onBack={() => setCurrentPage('dashboard')} />
         ) : (
           <DashboardPreview
             user={user}
             onLogout={handleLogout}
             onOpenLab1={() => setCurrentPage('lab1')}
+            onOpenLab2={() => setCurrentPage('lab2')}
           />
         )
       ) : (

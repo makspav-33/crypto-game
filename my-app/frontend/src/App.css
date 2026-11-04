@@ -5,3 +5,11 @@
   min-height: 100vh;
   position: relative;
 }
+.btn-cyber.contract-open-button {
+  width: 100%;
+  min-height: 44px;
+  padding: 8px;
+  font-size: 0.78rem;
+  line-height: 1.4;
+  white-space: normal;
+}

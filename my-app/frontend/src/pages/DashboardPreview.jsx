@@ -10,7 +10,7 @@ import CipherSandboxTab from '../components/CipherSandboxTab';
  * session verification with GET /api/auth/me, preview of contracts,
  * and the interactive Cipher Lab / Sandbox.
  */
-export default function DashboardPreview({ user, onLogout, onOpenLab1 }) {
+export default function DashboardPreview({ user, onLogout, onOpenLab1, onOpenLab2 }) {
   const [profile, setProfile] = useState(user);
   const [loadingVerify, setLoadingVerify] = useState(false);
   const [lastVerifiedAt, setLastVerifiedAt] = useState(null);
@@ -382,9 +382,8 @@ export default function DashboardPreview({ user, onLogout, onOpenLab1 }) {
 
             <button
               type="button"
-              className="btn-cyber btn-cyber-cyan"
+              className="btn-cyber btn-cyber-cyan contract-open-button"
               onClick={onOpenLab1}
-              style={{ width: '100%', padding: '8px', fontSize: '0.78rem' }}
             >
               [OPEN CONTRACT #1 &gt;&gt;]
             </button>
@@ -394,11 +393,17 @@ export default function DashboardPreview({ user, onLogout, onOpenLab1 }) {
           <div
             style={{
               background: 'rgba(10, 13, 20, 0.6)',
-              border: '1px solid var(--border-color)',
-              padding: '14px',
+              border: '1px solid var(--accent-cyan)',
+              boxShadow: '0 0 12px var(--accent-cyan-glow)',
+              padding: '16px',
               borderRadius: '2px',
+              display: 'flex',
+              flexDirection: 'column',
+              justifyContent: 'space-between',
+              gap: '12px',
             }}
           >
+            <div>
             <div style={{ color: 'var(--accent-purple)', fontSize: '0.75rem', marginBottom: '4px' }}>
               CONTRACT #2 [MEDIUM]
             </div>
@@ -408,6 +413,10 @@ export default function DashboardPreview({ user, onLogout, onOpenLab1 }) {
             <div style={{ fontSize: '0.76rem', color: 'var(--text-muted)' }}>
               Privilege escalation attack modifying payload claim to "role": "admin".
             </div>
+            </div>
+            <button type="button" className="btn-cyber btn-cyber-cyan contract-open-button" onClick={onOpenLab2}>
+              [OPEN CONTRACT #2 // $500]
+            </button>
           </div>
 
           {/* Lab 3 */}
