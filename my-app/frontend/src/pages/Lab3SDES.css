@@ -1,0 +1,59 @@
+.lab3-sdes {
+  width: 100%; max-width: 1200px; margin: 0 auto; padding: 24px;
+  display: flex; flex-direction: column; gap: 20px; position: relative; z-index: 10;
+  color: #dce8e8; font-family: var(--font-mono, monospace);
+}
+.lab3-sdes .sdes-panel {
+  background: #101820; border: 1px solid #315150; padding: 22px;
+  display: flex; flex-direction: column; gap: 18px; min-width: 0;
+}
+.lab3-sdes h1 { color: #00ff66; font-size: clamp(1.25rem, 3vw, 1.8rem); }
+.lab3-sdes h2 { color: #00f0ff; font-size: 1.05rem; }
+.lab3-sdes h3 { color: #b4f4dc; font-size: .9rem; }
+.lab3-sdes p { font-size: .85rem; line-height: 1.7; }
+.lab3-sdes code { font-family: inherit; overflow-wrap: anywhere; }
+.lab3-sdes .sdes-caption { color: #00f0ff; font-size: .75rem; }
+.lab3-sdes .sdes-muted { color: #a2b3c9; font-size: .78rem; line-height: 1.6; }
+.lab3-sdes .sdes-invalid, .lab3-sdes .sdes-error { color: #ff8db5; }
+.lab3-sdes .sdes-error { border-color: #ff2a6d; }
+.lab3-sdes .sdes-success { border-color: #00ff66; color: #00ff66; box-shadow: 0 0 16px #00ff661c; }
+.lab3-sdes .sdes-success h3 { color: #00ff66; }
+.lab3-sdes .sdes-columns { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px; }
+.lab3-sdes .sdes-stack { display: flex; flex-direction: column; gap: 18px; }
+.lab3-sdes label { display: flex; flex-direction: column; gap: 9px; font-size: .85rem; min-width: 0; }
+.lab3-sdes input {
+  width: 100%; min-width: 0; background: #080d14; color: #b9ff69;
+  font: inherit; letter-spacing: .14em; padding: 12px; border: 1px solid #41605e;
+}
+.lab3-sdes input[aria-invalid="true"] { border-color: #ff2a6d; }
+.lab3-sdes .sdes-tabs, .lab3-sdes .sdes-actions { display: flex; flex-wrap: wrap; gap: 10px; }
+.lab3-sdes button.btn-cyber { white-space: normal; overflow-wrap: anywhere; font-size: .78rem; }
+.lab3-sdes > button, .lab3-sdes .sdes-panel > button { align-self: flex-start; }
+.lab3-sdes .sdes-current { background: #00ff66; color: #080d14; }
+.lab3-sdes .sdes-operation, .lab3-sdes .sdes-permutation, .lab3-sdes .sdes-sbox {
+  background: #080d14; border: 1px solid #29443f; padding: 16px;
+  display: flex; flex-direction: column; gap: 12px; min-width: 0;
+}
+.lab3-sdes .sdes-bit-row { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 10px; font-size: .85rem; line-height: 1.6; }
+.lab3-sdes .sdes-bit-row code { color: #b9ff69; letter-spacing: .1em; }
+.lab3-sdes .sdes-bits { display: flex; flex-wrap: wrap; gap: 6px; }
+.lab3-sdes .sdes-bit {
+  display: flex; flex-direction: column; align-items: center; justify-content: center;
+  width: 44px; min-height: 50px; padding: 4px; color: #83dcff; background: #14232c;
+  border: 1px solid #3e6370; font: inherit; line-height: 1.4;
+}
+.lab3-sdes button.sdes-bit { cursor: pointer; }
+.lab3-sdes .sdes-bit small { font-size: .65rem; color: #c6d3de; }
+.lab3-sdes .sdes-bit.active { border-color: #00ff66; background: #123c2a; color: #b9ff69; }
+.lab3-sdes :is(input, button):focus-visible { outline: 2px solid #00f0ff; outline-offset: 3px; }
+.lab3-sdes table { border-collapse: collapse; width: 100%; font-size: .85rem; }
+.lab3-sdes caption { color: #a2b3c9; padding-bottom: 10px; text-align: left; font-size: .75rem; }
+.lab3-sdes td, .lab3-sdes th { border: 1px solid #315150; padding: 9px; text-align: center; }
+.lab3-sdes th { color: #83dcff; }
+.lab3-sdes td.selected { background: #174b32; color: #b9ff69; font-weight: bold; outline: 2px solid #00ff66; outline-offset: -2px; }
+@media (max-width: 680px) {
+  .lab3-sdes { padding: 12px; }
+  .lab3-sdes .sdes-panel { padding: 14px; }
+  .lab3-sdes .sdes-columns { grid-template-columns: minmax(0, 1fr); }
+  .lab3-sdes .sdes-operation, .lab3-sdes .sdes-permutation, .lab3-sdes .sdes-sbox { padding: 12px; }
+}

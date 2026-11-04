@@ -10,7 +10,7 @@ import CipherSandboxTab from '../components/CipherSandboxTab';
  * session verification with GET /api/auth/me, preview of contracts,
  * and the interactive Cipher Lab / Sandbox.
  */
-export default function DashboardPreview({ user, onLogout, onOpenLab1, onOpenLab2 }) {
+export default function DashboardPreview({ user, onLogout, onOpenLab1, onOpenLab2, onOpenLab3 }) {
   const [profile, setProfile] = useState(user);
   const [loadingVerify, setLoadingVerify] = useState(false);
   const [lastVerifiedAt, setLastVerifiedAt] = useState(null);
@@ -423,11 +423,17 @@ export default function DashboardPreview({ user, onLogout, onOpenLab1, onOpenLab
           <div
             style={{
               background: 'rgba(10, 13, 20, 0.6)',
-              border: '1px solid var(--border-color)',
-              padding: '14px',
+              border: '1px solid var(--accent-cyan)',
+              boxShadow: '0 0 12px var(--accent-cyan-glow)',
+              padding: '16px',
               borderRadius: '2px',
+              display: 'flex',
+              flexDirection: 'column',
+              justifyContent: 'space-between',
+              gap: '12px',
             }}
           >
+            <div>
             <div style={{ color: 'var(--accent-amber)', fontSize: '0.75rem', marginBottom: '4px' }}>
               CONTRACT #3 [HARD]
             </div>
@@ -437,6 +443,10 @@ export default function DashboardPreview({ user, onLogout, onOpenLab1, onOpenLab
             <div style={{ fontSize: '0.76rem', color: 'var(--text-muted)' }}>
               Step-by-step 8-bit block decryption, Feistel rounds, P10/P8 key expansion.
             </div>
+            </div>
+            <button type="button" className="btn-cyber btn-cyber-cyan contract-open-button" onClick={onOpenLab3}>
+              [OPEN CONTRACT #3 // $750]
+            </button>
           </div>
 
           {/* Lab 4 */}
