@@ -263,3 +263,4 @@ def get_current_user(current_user):
     return jsonify({
         'user': current_user
     }), 200
+
