@@ -15,7 +15,7 @@
   padding: 8px 0; cursor: pointer;
 }
 .phantom nav button:hover { color: var(--ice); }
-.phantom :is(button, input, textarea, summary):focus-visible {
+.phantom :is(button, input, select, textarea, summary):focus-visible {
   outline: 2px solid var(--ice); outline-offset: 4px;
 }
 .pr-title { margin: 22px 0 28px; }
@@ -115,6 +115,17 @@ button.pr-chip { cursor: pointer; }
 .pr-action:disabled { opacity: .48; }
 .pr-log { display: flex; flex-wrap: wrap; gap: 7px 18px; font-size: .85rem; }
 .pr-log b { color: var(--ice); }
+.pr-key-panel {
+  min-width: 0; display: grid; gap: 12px; padding: 16px;
+  border: 1px solid var(--line); border-radius: 4px;
+}
+.pr-key-panel legend { padding: 0 4px; color: var(--ice); font-weight: bold; }
+.pr-key-panel p, .pr-key-panel label { color: var(--quiet); font-size: .84rem; }
+.pr-key-panel b { color: var(--ice); }
+.pr-key-panel :is(select, input) {
+  display: block; width: 100%; margin-top: 5px; padding: 8px; font: inherit;
+  background: #09121a; color: var(--text-main); border: 1px solid var(--line); border-radius: 3px;
+}
 .pr-choices { display: flex; flex-wrap: wrap; gap: 6px; border: 0; min-width: 0; }
 .pr-choices legend, .pr-editor { color: var(--quiet); }
 .pr-choices legend { margin-bottom: 7px; }
@@ -162,3 +173,14 @@ button.pr-chip { cursor: pointer; }
 @media (prefers-reduced-motion: reduce) {
   .phantom *, .phantom *::after { animation: none !important; transition: none !important; }
 }
+
+.pr-chip-track.pr-key-flight { animation: pr-key-flight .7s ease-out both; }
+.pr-reverse .pr-key-flight { animation-direction: reverse; }
+.pr-held, .pr-key-flight { left: 88%; }
+.pr-reverse :is(.pr-held, .pr-key-flight) { left: 12%; }
+@keyframes pr-key-flight { from { left: 12%; } to { left: 88%; } }
+@media (prefers-reduced-motion: reduce) {
+  .pr-chip-track.pr-key-flight { animation: none; }
+}
+
+.pr-chip-track.pr-prepared { left: 12%; }
