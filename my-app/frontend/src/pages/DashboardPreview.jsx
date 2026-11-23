@@ -468,10 +468,10 @@ export default function DashboardPreview({ user, onLogout, onOpenLab1, onOpenLab
               CONTRACT #4 [HARD]
             </div>
             <div style={{ fontWeight: 'bold', fontSize: '0.88rem', marginBottom: '6px' }}>
-              Diffie-Hellman MITM
+              Operation Phantom Relay
             </div>
             <div style={{ fontSize: '0.76rem', color: 'var(--text-muted)' }}>
-              Interception and public key injection between Alice and Bob nodes.
+              Trace a compromised payment through two encrypted sessions.
             </div>
             </div>
             <button type="button" className="btn-cyber btn-cyber-cyan contract-open-button" onClick={onOpenLab4}>

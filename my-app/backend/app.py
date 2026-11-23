@@ -6,7 +6,7 @@ from lab1_routes import lab1_bp, init_lab1_db
 from crypto_logic.transposition import transpose_cipher, untranspose_cipher
 from crypto_logic.lab2_jwt import lab2_bp
 from crypto_logic.lab3_sdes import lab3_bp
-from crypto_logic.lab4_dh import lab4_bp
+from crypto_logic.lab4_dh import init_lab4_db, lab4_bp
 
 app = Flask(__name__)
 app.config['LAB2_JWT_SECRET'] = os.environ.get('LAB2_JWT_SECRET', 'FirstnameLastname')
@@ -15,6 +15,7 @@ CORS(app, resources={r"/api/*": {"origins": "*"}})
 # Initialize SQLite database tables
 init_db()
 init_lab1_db()
+init_lab4_db()
 
 # Register Blueprints
 app.register_blueprint(auth_bp)

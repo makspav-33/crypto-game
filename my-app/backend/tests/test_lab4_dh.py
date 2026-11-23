@@ -1,125 +1,201 @@
-"""Run with the existing unittest suite; no game database is modified."""
-
-import json
-from pathlib import Path
-import subprocess
+import tempfile
 import unittest
+from concurrent.futures import ThreadPoolExecutor
+from contextlib import closing
+from pathlib import Path
 from unittest.mock import patch
 
 from flask import Flask
 
-from crypto_logic.lab4_dh import MAX_PARAMETER, MISMATCH_ERROR, is_prime, lab4_bp, simulate_mitm
+import auth
+from crypto_logic import lab4_dh as relay
+from lab1_routes import init_lab1_db
 
 
-class DHAlgorithmTests(unittest.TestCase):
-    def test_provided_vector(self):
-        self.assertEqual(simulate_mitm(23, 5, 8, 19, 6), {'a2': 8, 'b1': 8, 'k1': 13, 'k2': 2})
-
-    def test_shared_secret_algebra_for_small_group(self):
-        p, g = 23, 5
-        for a in range(1, p - 1):
-            for b in range(1, p - 1):
-                A, B = pow(g, a, p), pow(g, b, p)
-                self.assertEqual(pow(B, a, p), pow(A, b, p))
-                for e in (1, 6, p - 2):
-                    actual = simulate_mitm(p, g, A, B, e)
-                    self.assertEqual(actual['k1'], pow(actual['b1'], a, p))
-                    self.assertEqual(actual['k2'], pow(actual['a2'], b, p))
-
-    def test_primality_and_parameter_bounds(self):
-        for prime in (5, 23, 47, 65537, MAX_PARAMETER):
-            self.assertTrue(is_prime(prime))
-        for composite in (0, 1, 4, 9, 25, 341, 561, 1105, 2147483645):
-            self.assertFalse(is_prime(composite))
-        for values in ((4, 2, 1, 1, 1), (25, 5, 8, 19, 6), (23, 1, 8, 19, 6),
-                       (23, 5, 0, 19, 6), (23, 5, 8, 23, 6), (23, 5, 8, 19, 0),
-                       (23, 5, 8, 19, 22), (MAX_PARAMETER + 1, 5, 8, 19, 6)):
-            with self.subTest(values=values), self.assertRaises(ValueError):
-                simulate_mitm(*values)
-
-    def test_javascript_bigint_matches_python_pow(self):
-        vectors = []
-        for p in (5, 23, 47, 97, 65537, MAX_PARAMETER):
-            for e in (1, 2, p - 2):
-                vectors.append({'p': p, 'g': 2, 'A': p - 1, 'B': p // 2 + 1, 'e': e})
-        script = """
-          import { modPow } from './src/utils/dh.js';
-          let input = ''; for await (const chunk of process.stdin) input += chunk;
-          const output = JSON.parse(input).map(({p,g,A,B,e}) => ({
-            a2: modPow(g,e,p), b1: modPow(g,e,p), k1: modPow(A,e,p), k2: modPow(B,e,p)
-          }));
-          process.stdout.write(JSON.stringify(output));
-        """
-        frontend = Path(__file__).resolve().parents[2] / 'frontend'
-        result = subprocess.run(['node', '--input-type=module', '-e', script], cwd=frontend,
-                                input=json.dumps(vectors), capture_output=True, text=True, check=True, timeout=15)
-        for vector, actual in zip(vectors, json.loads(result.stdout), strict=True):
-            self.assertEqual(actual, simulate_mitm(vector['p'], vector['g'], vector['A'], vector['B'], vector['e']))
-
-
-class DHRouteTests(unittest.TestCase):
+class PhantomRelayTests(unittest.TestCase):
     def setUp(self):
-        app = Flask(__name__)
-        app.config['TESTING'] = True
-        app.register_blueprint(lab4_bp)
-        self.client = app.test_client()
-        self.solution = {'p': 23, 'g': 5, 'alice_public_A': 8, 'bob_public_B': 19,
-                         'attacker_private_e': 6, 'submitted_k1': 13, 'submitted_k2': 2}
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        database = patch.object(auth, 'DB_PATH', str(Path(tmp.name) / 'case.db'))
+        database.start()
+        self.addCleanup(database.stop)
+        auth.init_db()
+        init_lab1_db()
+        relay.init_lab4_db()
+        self.app = Flask(__name__)
+        self.app.config['TESTING'] = True
+        self.app.register_blueprint(auth.auth_bp)
+        self.app.register_blueprint(relay.lab4_bp)
+        self.client = self.app.test_client()
+        self.headers = self.register('analyst')
+        self.state = self.resume()
 
-    def verify(self, data):
-        return self.client.post('/api/lab4/mitm-simulate', json=data)
+    def register(self, username):
+        data = self.client.post('/api/auth/register', json={'username': username, 'password': 'demo'}).json
+        return {'Authorization': 'Bearer ' + data['token']}
 
-    def test_exact_success_response(self):
-        response = self.verify(self.solution)
-        self.assertEqual(response.status_code, 200)
-        self.assertEqual(response.json, {
-            'success': True, 'message': 'MITM INTERCEPTION SUCCESSFUL! Channel fully compromised.',
-            'reward': 1000, 'flag': 'FLAG{dh_mitm_channel_pwned_2026}',
-            'intercepted_keys': {'k1': 13, 'k2': 2},
-        })
+    def resume(self):
+        return self.client.post('/api/lab4/session', headers=self.headers).json
 
-    def test_each_key_and_swapped_keys_rejected(self):
-        for k1, k2 in ((12, 2), (13, 3), (2, 13)):
-            response = self.verify({**self.solution, 'submitted_k1': k1, 'submitted_k2': k2})
-            self.assertEqual(response.status_code, 422)
-            self.assertEqual(response.json, {'success': False, 'error': MISMATCH_ERROR})
+    def body(self, action, **fields):
+        return {'run': self.state['run'], 'revision': self.state['revision'], 'action': action, **fields}
 
-    def test_missing_fields_and_wrong_types(self):
-        for field in self.solution:
-            missing = self.solution.copy()
-            del missing[field]
-            with self.subTest(missing=field):
-                self.assertEqual(self.verify(missing).status_code, 400)
-            for value in (None, True, False, '6', 6.0, 1.5, [], {}, -1, 0, MAX_PARAMETER + 1):
-                with self.subTest(field=field, value=value):
-                    response = self.verify({**self.solution, field: value})
-                    self.assertEqual(response.status_code, 400)
-                    self.assertFalse(response.json['success'])
+    def step(self, action, status=200, **fields):
+        response = self.client.post('/api/lab4/action', json=self.body(action, **fields), headers=self.headers)
+        self.assertEqual(response.status_code, status, response.json)
+        if status == 200:
+            self.state = response.json
+        else:
+            self.assertEqual(self.resume(), self.state)
+        return response.json
 
-    def test_prime_and_group_range_validation(self):
-        for overrides in ({'p': 25}, {'p': 3}, {'g': 1}, {'g': 22}, {'alice_public_A': 23},
-                          {'bob_public_B': 23}, {'attacker_private_e': 22}, {'submitted_k1': 23}, {'submitted_k2': 23}):
-            with self.subTest(overrides=overrides):
-                self.assertEqual(self.verify({**self.solution, **overrides}).status_code, 400)
+    def trace_keys(self):
+        for expected in (11, 17):
+            self.step('capture')
+            self.step('identify', public=expected)
+            self.step('trace')
+        self.assertEqual(self.state['stage'], 'split')
 
-    def test_custom_valid_parameters_and_boundary_exponents(self):
-        p, g = 47, 5
-        A, B = pow(g, 4, p), pow(g, 9, p)
-        for e in (1, 7, p - 2):
-            response = self.verify({'p': p, 'g': g, 'alice_public_A': A, 'bob_public_B': B,
-                                    'attacker_private_e': e, 'submitted_k1': pow(A, e, p), 'submitted_k2': pow(B, e, p)})
-            self.assertEqual(response.status_code, 200)
+    def capture_payment(self):
+        self.trace_keys()
+        self.step('play')
+        self.step('capture')
+        self.assertNotIn('source', self.state)
+        self.assertNotIn('draft', self.state)
 
-    def test_invalid_json_and_non_objects(self):
-        for data in (None, [], 1, 'bad'):
-            self.assertEqual(self.verify(data).status_code, 400)
-        self.assertEqual(self.client.post('/api/lab4/mitm-simulate', data='{', content_type='application/json').status_code, 400)
-        self.assertEqual(self.client.get('/api/lab4/mitm-simulate').status_code, 405)
+    def ready_to_deliver(self):
+        self.capture_payment()
+        source = relay.open_record(self.state['packet'], 'K1')
+        self.step('decrypt', key='K1', proof=source)
+        draft = source.replace('4821', '9007')
+        self.step('reconstruct', text=draft)
+        self.step('match', key='K2', proof=draft)
 
-    def test_real_app_registers_lab4_without_touching_database(self):
-        with patch('auth.init_db'), patch('lab1_routes.init_lab1_db'):
-            from app import app
-        self.assertEqual(app.test_client().post('/api/lab4/mitm-simulate', json=self.solution).status_code, 200)
+    def ledger(self):
+        with closing(auth.get_db_connection()) as db:
+            return tuple(db.execute("""SELECT balance,
+                (SELECT COUNT(*) FROM completed_contracts WHERE contract_id=? AND user_id=users.id)
+                FROM users WHERE username='analyst'""", (relay.CONTRACT,)).fetchone())
+
+    def test_key_evidence_is_two_distinct_valid_exchanges(self):
+        self.assertEqual([pow(5, e, 23) for e in (6, 15, 7, 9)], [8, 19, 17, 11])
+        self.assertEqual(relay.SECRETS, {'K1': pow(8, 7, 23), 'K2': pow(19, 9, 23)})
+        self.assertNotEqual(relay.SECRETS['K1'], relay.SECRETS['K2'])
+
+    def test_action_order_identity_type_and_resume(self):
+        self.assertEqual(self.client.post('/api/lab4/session').status_code, 401)
+        self.assertEqual(self.client.post('/api/lab4/action', json=self.body('capture')).status_code, 401)
+        for value in ([], False, 'opaque'):
+            self.assertEqual(self.client.post('/api/lab4/action', json=value, headers=self.headers).status_code, 400)
+        self.assertEqual(self.client.post('/api/lab4/mitm-simulate', json={}).status_code, 404)
+        for action in ('identify', 'decrypt', 'reconstruct', 'deliver', 'verify', 'defend', 'finish'):
+            self.step(action, 422, success=True, text='ACC-9007', k1=12, k2=10)
+        foreign = self.register('second')
+        self.client.post('/api/lab4/session', headers=foreign)
+        self.assertEqual(self.client.post('/api/lab4/action', headers=foreign, json=self.body('capture')).status_code, 409)
+        self.step('capture')
+        for value in (8, 17, True, 11.0, [], '11'):
+            self.step('identify', 422, public=value)
+        self.assertEqual(self.ledger(), (0, 0))
+        self.assertEqual(self.resume(), self.state)
+
+    def test_crypto_failures_then_success(self):
+        self.capture_payment()
+        packet = self.state['packet']
+        source = relay.open_record(packet, 'K1')
+        self.step('decrypt', 422, key='K2', proof=source)
+        self.step('decrypt', 422, key='K1', proof='')
+        self.step('decrypt', key='K1', proof=source)
+        draft = source.replace('4821', '9007')
+        for text in (source, draft.replace('1,000', '2,000'), 'ACC-9007', draft + ' pay twice'):
+            self.step('reconstruct', 422, text=text)
+        self.step('reconstruct', text=draft)
+        self.step('match', 422, key='K1', proof=draft)
+        self.step('match', key='K2', proof=draft)
+        outgoing = self.state['packet']
+        self.assertNotEqual(outgoing['iv'], packet['iv'])
+        for invalid in (None, packet, {}, {**outgoing, 'iv': 'x' * 24},
+                        {**outgoing, 'ciphertext': '00' + outgoing['ciphertext'][2:]}):
+            self.step('deliver', 422, packet=invalid)
+        self.assertEqual(self.ledger(), (0, 0))
+        self.step('deliver', packet=outgoing)
+        self.assertEqual(self.state['received'], draft)
+        self.assertEqual(self.state['balance'], 1000)
+        self.assertEqual(self.ledger(), (1000, 1))
+        self.step('defend')
+        self.assertIn('authentic', self.step('verify', public=8)['notice'])
+        self.step('verify', public=11)
+        self.assertEqual(self.state['stage'], 'blocked')
+        self.assertEqual(self.ledger(), (1000, 1))
+
+    def test_parallel_delivery_reset_and_replay(self):
+        self.ready_to_deliver()
+        body = self.body('deliver', packet=self.state['packet'])
+
+        def deliver(_):
+            with self.app.test_client() as client:
+                return client.post('/api/lab4/action', json=body, headers=self.headers).status_code
+
+        with ThreadPoolExecutor(max_workers=2) as pool:
+            self.assertEqual(sorted(pool.map(deliver, range(2))), [200, 409])
+        self.state = self.resume()
+        self.assertEqual(self.state['payout'], 1000)
+        self.step('reset')
+        self.assertEqual(set(self.state), {'stage', 'run', 'revision', 'completion'})
+        self.assertEqual(self.state['completion'], {'reward': 1000})
+        self.assertEqual(self.state['stage'], 'alice_wire')
+        self.assertNotEqual(body['run'], self.state['run'])
+        self.assertEqual(deliver(0), 409)
+        self.ready_to_deliver()
+        self.step('deliver', packet=self.state['packet'])
+        self.assertEqual(self.state['payout'], 0)
+        self.assertEqual(self.ledger(), (1000, 1))
+
+    def test_receipt_survives_reopen_defense_replay_and_finish(self):
+        self.ready_to_deliver()
+        self.assertIsNone(self.state['completion'])
+        self.step('finish', 422)
+        self.step('deliver', packet=self.state['packet'])
+
+        def reopen(expected_stage):
+            self.client = self.app.test_client()
+            self.state = self.resume()
+            self.assertEqual(self.state['stage'], expected_stage)
+            self.assertEqual(self.state['completion'], {'reward': 1000})
+            self.assertEqual(self.state['balance'], 1000)
+            self.assertEqual(self.ledger(), (1000, 1))
+
+        reopen('complete')  # Leaving immediately after delivery is sufficient.
+        self.step('defend')
+        reopen('signed')
+        self.step('finish')  # The optional exercise can also be left unfinished.
+        reopen('complete')
+        for _ in range(2):
+            self.step('defend')
+            self.step('verify', public=8)
+            self.step('verify', public=11)
+            reopen('blocked')
+        finish = self.body('finish')
+        self.step('finish')
+        self.assertEqual(self.client.post('/api/lab4/action', json=finish, headers=self.headers).status_code, 409)
+        reopen('complete')
+        self.assertEqual(self.state['payout'], 1000)
+
+    def test_failed_wallet_write_rolls_back_delivery_and_can_retry(self):
+        self.ready_to_deliver()
+        with closing(auth.get_db_connection()) as db, db:
+            db.execute("""CREATE TRIGGER wallet_offline BEFORE UPDATE OF balance ON users
+                          BEGIN SELECT RAISE(ABORT, 'wallet offline'); END""")
+        with self.assertLogs(self.app.logger, level='ERROR'):
+            failure = self.step('deliver', 503, packet=self.state['packet'])
+        self.assertIn('checkpoint', failure['error'])
+        self.assertIsNone(self.state['completion'])
+        self.assertEqual(self.ledger(), (0, 0))
+        with closing(auth.get_db_connection()) as db, db:
+            db.execute('DROP TRIGGER wallet_offline')
+        self.step('deliver', packet=self.state['packet'])
+        self.assertEqual(self.state['stage'], 'complete')
+        self.assertEqual(self.ledger(), (1000, 1))
 
 
 if __name__ == '__main__':

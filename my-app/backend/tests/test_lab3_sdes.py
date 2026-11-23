@@ -196,7 +196,7 @@ class SDESRouteTests(unittest.TestCase):
         self.assertEqual(response.json['decrypted_text'], '01000001')
 
     def test_real_app_registers_lab3_without_touching_database(self):
-        with patch('auth.init_db'), patch('lab1_routes.init_lab1_db'):
+        with patch('auth.init_db'), patch('lab1_routes.init_lab1_db'), patch('crypto_logic.lab4_dh.init_lab4_db'):
             from app import app
         self.assertEqual(app.test_client().post('/api/lab3/verify-sdes', json=self.solution).status_code, 200)
 

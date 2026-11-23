@@ -117,7 +117,7 @@ function AppContent() {
         ) : currentPage === 'lab3' ? (
           <Lab3SDES onBack={() => setCurrentPage('dashboard')} />
         ) : currentPage === 'lab4' ? (
-          <Lab4DH onBack={() => setCurrentPage('dashboard')} />
+          <Lab4DH onBack={() => setCurrentPage('dashboard')} onBalanceUpdate={handleBalanceUpdate} />
         ) : (
           <DashboardPreview
             user={user}

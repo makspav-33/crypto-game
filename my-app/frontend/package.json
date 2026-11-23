@@ -4,7 +4,7 @@
   "version": "0.0.0",
   "type": "module",
   "scripts": {
-    "test:dh": "node --test tests/dh.test.mjs",
+    "test:dh": "node --test tests/dh.test.mjs tests/relayCompletion.test.mjs",
     "dev": "vite",
     "build": "vite build",
     "lint": "eslint .",
@@ -19,6 +19,7 @@
     "@types/react": "^18.3.3",
     "@types/react-dom": "^18.3.0",
     "@vitejs/plugin-react": "^4.3.1",
+    "eslint": "^9.39.5",
     "vite": "^5.4.1"
   }
 }
